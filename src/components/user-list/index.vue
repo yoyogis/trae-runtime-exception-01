@@ -45,36 +45,36 @@
       <el-table-column prop="position" label="职位" width="180"></el-table-column>
 
       <!-- 操作列 -->
-      <el-table-column label="操作" width="180" fixed="right">
-        <template #default>
-          <!-- 只读模式显示详情按钮 -->
-          <el-button 
-            v-if="readOnly" 
-            type="info" 
-            size="small"
-            @click="showDetail()"
-          >
-            详情
-          </el-button>
-          <!-- 非只读模式显示编辑和删除按钮 -->
-          <template v-else>
-            <el-button 
-              type="primary" 
-              size="small"
-              @click="editUser()"
-            >
-              编辑
-            </el-button>
-            <el-button 
-              type="danger" 
-              size="small"
-              @click="deleteUser()"
-            >
-              删除
-            </el-button>
-          </template>
-        </template>
-      </el-table-column>
+          <el-table-column label="操作" width="180" fixed="right">
+            <template #default="{ row }">
+              <!-- 只读模式显示详情按钮 -->
+              <el-button 
+                v-if="readOnly" 
+                type="info" 
+                size="small"
+                @click="showDetail(row)"
+              >
+                详情
+              </el-button>
+              <!-- 非只读模式显示编辑和删除按钮 -->
+              <template v-else>
+                <el-button 
+                  type="primary" 
+                  size="small"
+                  @click="editUser(row)"
+                >
+                  编辑
+                </el-button>
+                <el-button 
+                  type="danger" 
+                  size="small"
+                  @click="deleteUser(row)"
+                >
+                  删除
+                </el-button>
+              </template>
+            </template>
+          </el-table-column>
     </el-table>
 
     <!-- 空状态提示 -->
@@ -116,7 +116,7 @@
             :show-file-list="false"
             :on-success="handleAvatarSuccess"
             :before-upload="beforeAvatarUpload"
-            action=""
+            action="#"
             accept="image/*"
           >
             <img v-if="addForm.avatar" :src="addForm.avatar" class="avatar-preview" />
@@ -167,7 +167,7 @@
             :show-file-list="false"
             :on-success="handleEditAvatarSuccess"
             :before-upload="beforeAvatarUpload"
-            action=""
+            action="#"
             accept="image/*"
           >
             <img v-if="editForm.avatar" :src="editForm.avatar" class="avatar-preview" />
