@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import HelloWorld from './components/HelloWorld.vue'
+import TodoList from './components/todo-list/index.vue'
 </script>
 
 <template>
-  <HelloWorld msg="Vite + Vue" />
+  <TodoList />
 </template>
 
 <style scoped>
