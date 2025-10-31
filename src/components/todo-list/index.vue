@@ -20,8 +20,8 @@
   </div>
 </template>
 
-<script setup lang="ts">
-import { ref } from 'vue'
+<script setup lang="tsx">
+import { ref, defineComponent } from 'vue'
 
 // 任务列表数据
 const todos = ref<{ text: string }[]>([
@@ -44,9 +44,15 @@ const removeTodo = (index: number) => {
   todos.value.splice(index, 1)
 }
 
-const TodoItem:any = function(text:string){
-  return `<div>${text}</div>`;
-}
+// 任务项组件
+const TodoItem = defineComponent({
+  props: { 
+    text: String 
+  },
+  setup(props) {
+    return () => <div>{props.text}</div>
+  }
+})
 </script>
 
 <style>
