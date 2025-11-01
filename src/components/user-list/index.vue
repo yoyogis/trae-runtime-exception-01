@@ -46,13 +46,13 @@
 
       <!-- 操作列 -->
       <el-table-column label="操作" width="180" fixed="right">
-        <template #default>
+        <template #default="{ row }">
           <!-- 只读模式显示详情按钮 -->
           <el-button 
             v-if="readOnly" 
             type="info" 
             size="small"
-            @click="showDetail()"
+            @click="showDetail(row)"
           >
             详情
           </el-button>
@@ -61,14 +61,14 @@
             <el-button 
               type="primary" 
               size="small"
-              @click="editUser()"
+              @click="editUser(row)"
             >
               编辑
             </el-button>
             <el-button 
               type="danger" 
               size="small"
-              @click="deleteUser()"
+              @click="deleteUser(row)"
             >
               删除
             </el-button>
