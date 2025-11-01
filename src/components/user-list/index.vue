@@ -345,8 +345,15 @@ const editFormRef = ref()
 // 监听外部传入的用户列表变化
 watch(() => props.users, (newUsers) => {
   if (newUsers) {
+    console.log('UserList组件收到的新数据:', newUsers)
     users.value = newUsers
   }
+}, { deep: true })
+
+// 调试信息
+watch(() => users.value, (newUsers) => {
+  console.log('UserList组件内部的users.value变化:', newUsers)
+  console.log('paginatedUsers.value:', paginatedUsers.value)
 }, { deep: true })
 
 // 计算排序后的用户列表
