@@ -1,14 +1,55 @@
 <template>
   <div class="user-list-container">
-    <!-- 添加按钮（非只读模式显示） -->
-    <el-button 
-      v-if="!readOnly" 
-      type="primary" 
-      @click="showAddDialog = true"
-      class="add-user-btn"
-    >
-      添加用户
-    </el-button>
+    <div class="header-actions">
+      <!-- 过滤表单 -->
+      <el-form :inline="true" class="filter-form">
+        <el-form-item label="姓名">
+          <el-input
+            v-model="filters.username"
+            placeholder="请输入姓名"
+            clearable
+            @clear="handleFilter"
+            @input="handleFilter"
+          />
+        </el-form-item>
+        <el-form-item label="工作单位">
+          <el-input
+            v-model="filters.company"
+            placeholder="请输入工作单位"
+            clearable
+            @clear="handleFilter"
+            @input="handleFilter"
+          />
+        </el-form-item>
+        <el-form-item label="年龄区间">
+          <el-input-number
+            v-model="filters.ageRange[0]"
+            :min="0"
+            :max="filters.ageRange[1]"
+            placeholder="最小年龄"
+            @change="handleFilter"
+          />
+          <span class="age-separator">-</span>
+          <el-input-number
+            v-model="filters.ageRange[1]"
+            :min="filters.ageRange[0]"
+            :max="150"
+            placeholder="最大年龄"
+            @change="handleFilter"
+          />
+        </el-form-item>
+      </el-form>
+
+      <!-- 添加按钮（非只读模式显示） -->
+      <el-button 
+        v-if="!readOnly" 
+        type="primary" 
+        @click="showAddDialog = true"
+        class="add-user-btn"
+      >
+        添加用户
+      </el-button>
+    </div>
 
     <!-- 表格显示用户列表 -->
     <el-table
@@ -46,13 +87,13 @@
 
       <!-- 操作列 -->
       <el-table-column label="操作" width="180" fixed="right">
-        <template #default>
+        <template #default="{ row }">
           <!-- 只读模式显示详情按钮 -->
           <el-button 
             v-if="readOnly" 
             type="info" 
             size="small"
-            @click="showDetail()"
+            @click="showDetail(row)"
           >
             详情
           </el-button>
@@ -61,14 +102,14 @@
             <el-button 
               type="primary" 
               size="small"
-              @click="editUser()"
+              @click="editUser(row)"
             >
               编辑
             </el-button>
             <el-button 
               type="danger" 
               size="small"
-              @click="deleteUser()"
+              @click="deleteUser(row)"
             >
               删除
             </el-button>
@@ -78,17 +119,17 @@
     </el-table>
 
     <!-- 空状态提示 -->
-    <div v-if="!loading && users.length === 0" class="empty-state">
+    <div v-if="!loading && originUsers.length === 0" class="empty-state">
       <el-empty description="暂无用户，点击按钮添加用户" />
     </div>
 
     <!-- 分页组件 -->
-    <div v-if="users.length > 0" class="pagination">
+    <div v-if="originUsers.length > 0" class="pagination">
       <el-pagination
         v-model:current-page="currentPage"
         :page-size="pageSize"
         layout="prev, pager, next"
-        :total="users.length"
+        :total="originUsers.length"
         @current-change="handleCurrentChange"
       />
     </div>
@@ -287,7 +328,7 @@ const emit = defineEmits<{
 
 // 响应式数据
 const loading = ref(false)
-const users = ref<User[]>(props.users || [])
+const originUsers = ref<User[]>(props.users || [])
 const currentPage = ref(1)
 const pageSize = ref(10)
 const showAddDialog = ref(false)
@@ -317,6 +358,19 @@ const detailUser = ref<Partial<User>>({})
 const avatarFileList = ref<UploadFile[]>([])
 const editAvatarFileList = ref<UploadFile[]>([])
 
+// 过滤相关的响应式数据
+const filters = ref({
+  username: '',
+  company: '',
+  ageRange: [0, 150]
+})
+
+// 处理过滤方法
+const handleFilter = () => {
+  // 重置分页到第一页
+  currentPage.value = 1
+}
+
 // 表单验证规则
 const rules = {
   username: [
@@ -345,16 +399,16 @@ const editFormRef = ref()
 // 监听外部传入的用户列表变化
 watch(() => props.users, (newUsers) => {
   if (newUsers) {
-    users.value = newUsers
+    originUsers.value = newUsers
   }
 }, { deep: true })
 
 // 计算排序后的用户列表
 const sortedUsers = computed(() => {
   if (!sortField.value) {
-    return users.value
+    return originUsers.value
   }
-  const sorted = [...users.value].sort((a, b) => {
+  const sorted = [...originUsers.value].sort((a, b) => {
     const aVal = a[sortField.value as keyof User]
     const bVal = b[sortField.value as keyof User]
     if (typeof aVal === 'string' && typeof bVal === 'string') {
@@ -365,11 +419,30 @@ const sortedUsers = computed(() => {
   return sorted
 })
 
+// 计算过滤后的用户列表
+const users = computed(() => {
+  return sortedUsers.value.filter(user => {
+    // 姓名过滤
+    if (filters.value.username && !user.username.toLowerCase().includes(filters.value.username.toLowerCase())) {
+      return false
+    }
+    // 工作单位过滤
+    if (filters.value.company && !user.company.toLowerCase().includes(filters.value.company.toLowerCase())) {
+      return false
+    }
+    // 年龄区间过滤
+    if (user.age < filters.value.ageRange[0] || user.age > filters.value.ageRange[1]) {
+      return false
+    }
+    return true
+  })
+})
+
 // 计算分页后的用户列表
 const paginatedUsers = computed(() => {
   const start = (currentPage.value - 1) * pageSize.value
   const end = start + pageSize.value
-  return sortedUsers.value.slice(start, end)
+  return users.value.slice(start, end)
 })
 
 // 处理排序变化
@@ -509,7 +582,7 @@ const handleDeleteClose = () => {
 
 // 确认删除用户
 const confirmDelete = () => {
-  const index = users.value.findIndex(u => u.id === deleteUserId.value)
+  const index = originUsers.value.findIndex(u => u.id === deleteUserId.value)
   if (index !== -1) {
     users.value.splice(index, 1)
     showDeleteDialog.value = false
@@ -539,8 +612,24 @@ const emitUpdate = () => {
   padding: 20px;
 }
 
-.add-user-btn {
+.header-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
   margin-bottom: 20px;
+}
+
+.filter-form {
+  flex: 1;
+  margin-right: 20px;
+}
+
+.age-separator {
+  margin: 0 8px;
+}
+
+.add-user-btn {
+  flex-shrink: 0;
 }
 
 .avatar {
