@@ -119,17 +119,17 @@
     </el-table>
 
     <!-- 空状态提示 -->
-    <div v-if="!loading && originUsers.length === 0" class="empty-state">
+    <div v-if="!loading && users.length === 0" class="empty-state">
       <el-empty description="暂无用户，点击按钮添加用户" />
     </div>
 
     <!-- 分页组件 -->
-    <div v-if="originUsers.length > 0" class="pagination">
+    <div v-if="users.length > 0" class="pagination">
       <el-pagination
         v-model:current-page="currentPage"
         :page-size="pageSize"
         layout="prev, pager, next"
-        :total="originUsers.length"
+        :total="users.length"
         @current-change="handleCurrentChange"
       />
     </div>
@@ -367,6 +367,10 @@ const filters = ref({
 
 // 处理过滤方法
 const handleFilter = () => {
+  // 确保最小年龄不大于最大年龄
+  if (filters.value.ageRange[0] > filters.value.ageRange[1]) {
+    [filters.value.ageRange[0], filters.value.ageRange[1]] = [filters.value.ageRange[1], filters.value.ageRange[0]]
+  }
   // 重置分页到第一页
   currentPage.value = 1
 }
@@ -531,7 +535,7 @@ const confirmAdd = async () => {
       company: addForm.value.company!,
       position: addForm.value.position!
     }
-    users.value.push(newUser)
+    originUsers.value.push(newUser)
     showAddDialog.value = false
     emitUpdate()
     ElMessage.success('添加成功')
@@ -544,6 +548,12 @@ const confirmAdd = async () => {
 const editUser = (user?: any) => {
   editUserId.value = user.id
   editForm.value = { ...user }
+  // 初始化头像文件列表
+  if (user.avatar) {
+    editAvatarFileList.value = [{ url: user.avatar }]
+  } else {
+    editAvatarFileList.value = []
+  }
   showEditDialog.value = true
 }
 
@@ -552,10 +562,10 @@ const confirmEdit = async () => {
   if (!editFormRef.value) return
   try {
     await editFormRef.value.validate()
-    const index = users.value.findIndex(u => u.id === editUserId.value)
+    const index = originUsers.value.findIndex(u => u.id === editUserId.value)
     if (index !== -1) {
-      users.value[index] = {
-        ...users.value[index],
+      originUsers.value[index] = {
+        ...originUsers.value[index],
         ...editForm.value
       } as User
       showEditDialog.value = false
@@ -584,11 +594,12 @@ const handleDeleteClose = () => {
 const confirmDelete = () => {
   const index = originUsers.value.findIndex(u => u.id === deleteUserId.value)
   if (index !== -1) {
-    users.value.splice(index, 1)
+    originUsers.value.splice(index, 1)
     showDeleteDialog.value = false
     // 重置分页
-    if (paginatedUsers.value.length === 0 && currentPage.value > 1) {
-      currentPage.value--
+    const totalPages = Math.ceil(users.value.length / pageSize.value)
+    if (currentPage.value > totalPages) {
+      currentPage.value = totalPages || 1
     }
     emitUpdate()
     ElMessage.success('删除成功')
@@ -603,7 +614,7 @@ const showDetail = (user?: any) => {
 
 // 触发更新事件
 const emitUpdate = () => {
-  emit('update', [...users.value])
+  emit('update', [...originUsers.value])
 }
 </script>
 
